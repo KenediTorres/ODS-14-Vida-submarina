@@ -1,0 +1,833 @@
+{
+ "lote": "SIR-324158-L02",
+ "S0": {
+  "Q1": {
+   "ms": 161.537,
+   "blocks": 41651,
+   "mb": 325.4,
+   "nodes": [
+    "Append",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Seq Scan",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Seq Scan",
+    "Aggregate",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Index Scan (uq_detalle_especie)",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Seq Scan",
+    "Index Scan (pk_detalle)",
+    "Seq Scan",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Seq Scan"
+   ],
+   "rows": 1
+  },
+  "Q2": {
+   "ms": 49.757,
+   "blocks": 11651,
+   "mb": 91.02,
+   "nodes": [
+    "Aggregate",
+    "Sort",
+    "Nested Loop",
+    "Seq Scan",
+    "Index Scan (uq_detalle_especie)"
+   ],
+   "rows": 40
+  },
+  "Q7": {
+   "ms": 45.83,
+   "blocks": 9837,
+   "mb": 76.85,
+   "nodes": [
+    "Seq Scan"
+   ],
+   "rows": 450
+  },
+  "Q3": {
+   "ms": 45.581,
+   "blocks": 9837,
+   "mb": 76.85,
+   "nodes": [
+    "Limit",
+    "Sort",
+    "Seq Scan"
+   ],
+   "rows": 20
+  },
+  "Q4": {
+   "ms": 3.04,
+   "blocks": 671,
+   "mb": 5.24,
+   "nodes": [
+    "Limit",
+    "Sort",
+    "Seq Scan"
+   ],
+   "rows": 50
+  },
+  "Q5": {
+   "ms": 76.856,
+   "blocks": 10562,
+   "mb": 82.52,
+   "nodes": [
+    "Nested Loop",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Seq Scan",
+    "Aggregate",
+    "Seq Scan"
+   ],
+   "rows": 1
+  },
+  "Q6": {
+   "ms": 198.891,
+   "blocks": 48104,
+   "mb": 375.81,
+   "nodes": [
+    "Aggregate",
+    "Seq Scan"
+   ],
+   "rows": 1
+  }
+ },
+ "index_build_s": 10.3,
+ "S1": {
+  "Q1": {
+   "ms": 0.092,
+   "blocks": 22,
+   "mb": 0.17,
+   "nodes": [
+    "Append",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Index Scan (uq_constancia_codigo)",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Index Scan (pk_lugar)",
+    "Aggregate",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Index Scan (uq_detalle_especie)",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Index Scan (uq_lote_codigo)",
+    "Index Scan (pk_detalle)",
+    "Index Scan (pk_especie)",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Index Scan (pk_lugar)"
+   ],
+   "rows": 1
+  },
+  "Q2": {
+   "ms": 2.739,
+   "blocks": 2088,
+   "mb": 16.31,
+   "nodes": [
+    "Aggregate",
+    "Sort",
+    "Nested Loop",
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (ix_desembarque_lugar_arribo)",
+    "Index Scan (ix_detalle_desembarque)"
+   ],
+   "rows": 40
+  },
+  "Q7": {
+   "ms": 0.406,
+   "blocks": 279,
+   "mb": 2.18,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (ix_desembarque_lugar_arribo)"
+   ],
+   "rows": 450
+  },
+  "Q3": {
+   "ms": 0.034,
+   "blocks": 23,
+   "mb": 0.18,
+   "nodes": [
+    "Limit",
+    "Index Scan (ix_desembarque_embarcacion_arribo)"
+   ],
+   "rows": 20
+  },
+  "Q4": {
+   "ms": 0.033,
+   "blocks": 4,
+   "mb": 0.03,
+   "nodes": [
+    "Limit",
+    "Index Scan (ix_alerta_pendiente)"
+   ],
+   "rows": 50
+  },
+  "Q5": {
+   "ms": 10.551,
+   "blocks": 4801,
+   "mb": 37.51,
+   "nodes": [
+    "Nested Loop",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Seq Scan",
+    "Aggregate",
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (ix_mv_tablero_especie_fecha)"
+   ],
+   "rows": 1
+  },
+  "Q6": {
+   "ms": 1.129,
+   "blocks": 138,
+   "mb": 1.08,
+   "nodes": [
+    "Aggregate",
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (brin_auditoria_fecha)"
+   ],
+   "rows": 1
+  }
+ },
+ "corr_before": {
+  "fecha_hora_arribo": 1.0,
+  "id_lugar": 0.01
+ },
+ "cluster_s": 5.8,
+ "corr_after": {
+  "fecha_hora_arribo": 0.017,
+  "id_lugar": 1.0
+ },
+ "S2": {
+  "Q1": {
+   "ms": 0.076,
+   "blocks": 22,
+   "mb": 0.17,
+   "nodes": [
+    "Append",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Index Scan (uq_constancia_codigo)",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Index Scan (pk_lugar)",
+    "Aggregate",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Index Scan (ix_detalle_desembarque)",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Nested Loop",
+    "Index Scan (uq_lote_codigo)",
+    "Index Scan (pk_detalle)",
+    "Index Scan (pk_especie)",
+    "Index Scan (pk_desembarque)",
+    "Index Scan (pk_embarcacion)",
+    "Index Scan (pk_lugar)"
+   ],
+   "rows": 1
+  },
+  "Q2": {
+   "ms": 1.737,
+   "blocks": 1824,
+   "mb": 14.25,
+   "nodes": [
+    "Aggregate",
+    "Sort",
+    "Nested Loop",
+    "Index Scan (ix_desembarque_lugar_arribo)",
+    "Index Scan (ix_detalle_desembarque)"
+   ],
+   "rows": 40
+  },
+  "Q7": {
+   "ms": 0.068,
+   "blocks": 14,
+   "mb": 0.11,
+   "nodes": [
+    "Index Scan (ix_desembarque_lugar_arribo)"
+   ],
+   "rows": 450
+  },
+  "Q3": {
+   "ms": 0.011,
+   "blocks": 23,
+   "mb": 0.18,
+   "nodes": [
+    "Limit",
+    "Index Scan (ix_desembarque_embarcacion_arribo)"
+   ],
+   "rows": 20
+  },
+  "Q4": {
+   "ms": 0.014,
+   "blocks": 4,
+   "mb": 0.03,
+   "nodes": [
+    "Limit",
+    "Index Scan (ix_alerta_pendiente)"
+   ],
+   "rows": 50
+  },
+  "Q5": {
+   "ms": 6.191,
+   "blocks": 4801,
+   "mb": 37.51,
+   "nodes": [
+    "Nested Loop",
+    "Hash Join",
+    "Seq Scan",
+    "Hash",
+    "Seq Scan",
+    "Aggregate",
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (ix_mv_tablero_especie_fecha)"
+   ],
+   "rows": 1
+  },
+  "Q6": {
+   "ms": 0.84,
+   "blocks": 138,
+   "mb": 1.08,
+   "nodes": [
+    "Aggregate",
+    "Bitmap Heap Scan",
+    "Bitmap Index Scan (brin_auditoria_fecha)"
+   ],
+   "rows": 1
+  }
+ },
+ "sizes": {
+  "uq_lote_codigo": 45441024,
+  "uq_constancia_codigo": 18186240,
+  "ix_desembarque_lugar_arribo": 18948096,
+  "ix_detalle_desembarque": 29712384,
+  "ix_desembarque_embarcacion_arribo": 18948096,
+  "ix_detalle_especie_cobertura": 74416128,
+  "ix_alerta_pendiente": 57344,
+  "brin_auditoria_fecha": 73728,
+  "pk_desembarque": 18948096,
+  "pk_auditoria": 67403776,
+  "ix_mv_tablero_especie_fecha": 39772160,
+  "mv_tablero_diario": 86507520,
+  "btree_auditoria_fecha_comparacion": 67403776,
+  "tabla_desembarque": 89374720,
+  "tabla_detalle_desembarque": 126681088,
+  "tabla_lote_destino": 240713728,
+  "tabla_constancia": 100384768,
+  "tabla_alerta": 5496832,
+  "tabla_auditoria": 394067968
+ },
+ "Q": {
+  "Q1": "Verificación pública de un lote por su código (RF16)",
+  "Q2": "Tablero del DPA: kilos por especie de un mes (RF18)",
+  "Q7": "Registros de un DPA en un mes, sin detalle (cierre y listado, RF24)",
+  "Q3": "Historial de una embarcación: últimas 20 faenas (RF21)",
+  "Q4": "Bandeja del fiscalizador: 50 alertas abiertas (RF22)",
+  "Q5": "Avance de capturas de una especie en 2026 (RF25)",
+  "Q6": "Auditoría: eventos de un día (RF23)"
+ },
+ "workload_s": 5.21,
+ "workload_n": {
+  "verificaciones": 3000,
+  "tablero": 500,
+  "historial": 800,
+  "bandeja": 300,
+  "cuotas": 100,
+  "auditoria": 50
+ },
+ "idx_stats": [
+  [
+   "ix_detalle_desembarque",
+   19701,
+   38690,
+   29712384
+  ],
+  [
+   "pk_desembarque",
+   16063,
+   16063,
+   18948096
+  ],
+  [
+   "pk_lugar",
+   15045,
+   15045,
+   16384
+  ],
+  [
+   "pk_embarcacion",
+   15045,
+   15045,
+   581632
+  ],
+  [
+   "pk_especie",
+   14223,
+   14223,
+   16384
+  ],
+  [
+   "ix_desembarque_embarcacion_arribo",
+   12845,
+   27814,
+   18948096
+  ],
+  [
+   "pk_detalle",
+   8027,
+   8027,
+   33718272
+  ],
+  [
+   "uq_constancia_desembarque",
+   6018,
+   6018,
+   22708224
+  ],
+  [
+   "ix_lote_detalle",
+   6018,
+   6018,
+   32358400
+  ],
+  [
+   "uq_lote_codigo",
+   3009,
+   2009,
+   45441024
+  ],
+  [
+   "uq_constancia_codigo",
+   3009,
+   1000,
+   18186240
+  ],
+  [
+   "ix_desembarque_lugar_arribo",
+   518,
+   15715,
+   18948096
+  ],
+  [
+   "ix_alerta_pendiente",
+   309,
+   15450,
+   57344
+  ],
+  [
+   "ix_mv_tablero_especie_fecha",
+   89,
+   1291013,
+   39772160
+  ],
+  [
+   "brin_auditoria_fecha",
+   9,
+   11520,
+   73728
+  ],
+  [
+   "ex_talla_solapada",
+   0,
+   0,
+   8192
+  ],
+  [
+   "uq_especie_fao",
+   0,
+   0,
+   16384
+  ],
+  [
+   "pk_limite",
+   0,
+   0,
+   16384
+  ],
+  [
+   "pk_veda",
+   0,
+   0,
+   16384
+  ],
+  [
+   "ix_veda_especie",
+   0,
+   0,
+   16384
+  ],
+  [
+   "pk_zona",
+   0,
+   0,
+   16384
+  ],
+  [
+   "uq_zona_cuadricula",
+   0,
+   0,
+   16384
+  ],
+  [
+   "gist_zona_geom",
+   0,
+   0,
+   24576
+  ],
+  [
+   "pk_permiso",
+   0,
+   0,
+   581632
+  ],
+  [
+   "uq_permiso_resolucion",
+   0,
+   0,
+   1753088
+  ],
+  [
+   "ix_permiso_emb_venc",
+   0,
+   0,
+   581632
+  ],
+  [
+   "pk_permiso_especie",
+   0,
+   0,
+   3956736
+  ],
+  [
+   "pk_permiso_arte",
+   0,
+   0,
+   1695744
+  ],
+  [
+   "pk_aviso",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_resultado",
+   0,
+   0,
+   67403776
+  ],
+  [
+   "ix_resultado_desembarque",
+   0,
+   0,
+   40517632
+  ],
+  [
+   "pk_muestreo",
+   0,
+   0,
+   8192
+  ],
+  [
+   "uq_muestreo_detalle",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_constancia",
+   0,
+   0,
+   12959744
+  ],
+  [
+   "pk_foto",
+   0,
+   0,
+   8192
+  ],
+  [
+   "ix_foto_desembarque",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_lote",
+   0,
+   0,
+   32358400
+  ],
+  [
+   "ix_lote_comprador",
+   0,
+   0,
+   10076160
+  ],
+  [
+   "pk_notificacion",
+   0,
+   0,
+   8192
+  ],
+  [
+   "ix_notificacion_pendiente",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_alerta",
+   0,
+   0,
+   1630208
+  ],
+  [
+   "ix_alerta_desembarque",
+   0,
+   0,
+   2293760
+  ],
+  [
+   "pk_inspeccion",
+   0,
+   0,
+   8192
+  ],
+  [
+   "uq_inspeccion_acta",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_cierre",
+   0,
+   0,
+   8192
+  ],
+  [
+   "uq_cierre_lugar_fecha",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_auditoria",
+   0,
+   0,
+   67403776
+  ],
+  [
+   "ix_auditoria_registro",
+   0,
+   0,
+   121847808
+  ],
+  [
+   "pk_otp",
+   0,
+   0,
+   8192
+  ],
+  [
+   "ix_otp_usuario",
+   0,
+   0,
+   8192
+  ],
+  [
+   "pk_sesion",
+   0,
+   0,
+   8192
+  ],
+  [
+   "uq_sesion_refresh",
+   0,
+   0,
+   8192
+  ],
+  [
+   "ix_sesion_usuario",
+   0,
+   0,
+   8192
+  ],
+  [
+   "ux_mv_tablero",
+   0,
+   0,
+   39772160
+  ],
+  [
+   "uq_desembarque_aviso",
+   0,
+   0,
+   4177920
+  ],
+  [
+   "uq_detalle_especie",
+   0,
+   0,
+   60907520
+  ],
+  [
+   "pk_rol",
+   0,
+   0,
+   16384
+  ],
+  [
+   "ix_detalle_especie_cobertura",
+   0,
+   0,
+   74416128
+  ],
+  [
+   "uq_rol_codigo",
+   0,
+   0,
+   16384
+  ],
+  [
+   "pk_usuario",
+   0,
+   0,
+   16384
+  ],
+  [
+   "uq_usuario_dni",
+   0,
+   0,
+   16384
+  ],
+  [
+   "uq_lugar_codigo",
+   0,
+   0,
+   16384
+  ],
+  [
+   "pk_comprador",
+   0,
+   0,
+   90112
+  ],
+  [
+   "uq_comprador_doc",
+   0,
+   0,
+   114688
+  ],
+  [
+   "uq_comprador_usuario",
+   0,
+   0,
+   40960
+  ],
+  [
+   "pk_armador",
+   0,
+   0,
+   425984
+  ],
+  [
+   "uq_armador_doc",
+   0,
+   0,
+   581632
+  ],
+  [
+   "uq_armador_usuario",
+   0,
+   0,
+   139264
+  ],
+  [
+   "pk_arte",
+   0,
+   0,
+   16384
+  ],
+  [
+   "uq_arte_nombre",
+   0,
+   0,
+   16384
+  ],
+  [
+   "uq_embarcacion_matricula",
+   0,
+   0,
+   802816
+  ],
+  [
+   "pk_talla",
+   0,
+   0,
+   16384
+  ]
+ ],
+ "tbl_stats": [
+  [
+   "desembarque",
+   0,
+   29426
+  ],
+  [
+   "detalle_desembarque",
+   0,
+   27728
+  ],
+  [
+   "constancia",
+   0,
+   9027
+  ],
+  [
+   "lote_destino",
+   0,
+   9027
+  ],
+  [
+   "alerta",
+   0,
+   309
+  ],
+  [
+   "auditoria",
+   1,
+   59
+  ]
+ ],
+ "cache_hit": [
+  94.18,
+  97.34
+ ]
+}

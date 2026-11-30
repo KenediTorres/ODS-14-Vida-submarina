@@ -1,0 +1,15 @@
+[global]
+repo1-path=/var/lib/pgbackrest
+repo1-retention-full=4
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=CAMBIAR_POR_UNA_CLAVE_LARGA_GUARDADA_EN_BOVEDA
+compress-type=lz4
+process-max=4
+log-path=/var/log/pgbackrest
+log-level-console=info
+start-fast=y
+
+[sirdepa]
+pg1-path=/var/lib/postgresql/16/sirdepa
+pg1-port=5433
+pg1-socket-path=/var/run/postgresql

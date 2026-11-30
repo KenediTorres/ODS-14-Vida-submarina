@@ -285,6 +285,9 @@ Table desembarque {
   registrado_en timestamptz [not null, note: 'hora del celular']
   sincronizado_en timestamptz [not null, default: `now()`, note: 'Momento en que llegó al servidor desde el celular.']
   motivo_anulacion varchar(300) [note: 'Motivo obligatorio cuando se anula.']
+  hash_contenido char(64) [note: 'SHA-256 del contenido recibido (8.3.3)']
+  catalogo_celular timestamptz [note: 'catálogo usado para el preliminar (8.3.4)']
+  motivo_cambio_resultado varchar(500) [note: 'por qué el definitivo difiere del preliminar']
   Note: 'Llegada de una faena a un lugar de desembarque. PK UUID generado en el celular (RNF07).'
 }
 
@@ -318,6 +321,9 @@ Table resultado_validacion {
   mensaje varchar(200) [not null, note: 'Explicación del resultado.']
   norma varchar(60) [note: 'Norma aplicada.']
   evaluado_en timestamptz [not null, default: `now()`, note: 'Fecha y hora de la evaluación.']
+  indexes {
+    (id_desembarque, regla) [unique]
+  }
   Note: 'Resultado de cada una de las cinco reglas del motor de validación (RF10).'
 }
 

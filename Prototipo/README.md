@@ -33,3 +33,22 @@ Para recorrerlo, abrir el archivo y pulsar *Present* en la página de alta fidel
 | Portal web | Reportes para IMARPE y exportación SITRAPESCA | HU17, HU18 |
 
 Criterios de diseño que deben respetar (RNF01–RNF03): registro en ≤ 5 pantallas, botones de al menos 48 × 48 dp, contraste ≥ 4,5:1 y etiquetas en el lenguaje del sector.
+
+## Interfaces administrativas (W10–W13)
+
+`Alta_fidelidad_portal_administracion_W10_W13.png` reúne las pantallas de mantenimiento del portal: embarcaciones (W10, RF02),
+permisos de pesca (W11, RF03), usuarios y roles (W12, RF01) y catálogo normativo (W13, RF04). Siguen el mismo patrón de lista
+con filtros y formulario con validación en línea; W10 muestra abierta la guía rápida del botón de ayuda.
+
+## Evaluación heurística entre grupos
+
+El Grupo 5 evaluó el prototipo con las diez heurísticas de Nielsen (`Evaluacion_heuristica_Grupo5_1.png` y `_2.png`).
+Las mejoras aplicadas (sección 9.3.4 del informe) se ven en `Mejoras_heuristica_app_A05_A09.png` y `Mejoras_heuristica_portal_W01.png`:
+
+| Heurística | Sev. | Mejora |
+|---|---|---|
+| 3. Control y libertad | 1 | A09: «Editar» y «Anular lote» mientras el comprador no confirme. |
+| 4. Consistencia | 2 | Portal: ítem activo del menú con texto e ícono oscuros sobre fondo blanco. |
+| 7. Flexibilidad | 2 | A05: selección múltiple de las especies del permiso. |
+| 8. Diseño minimalista | 1 | W01: bloques inferiores agrupados en pestañas. |
+| 10. Ayuda | 2 | Botón «?» con guía rápida en la barra superior de todas las pantallas. |

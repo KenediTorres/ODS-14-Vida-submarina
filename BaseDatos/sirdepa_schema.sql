@@ -275,11 +275,15 @@ CREATE TABLE desembarque (
     registrado_en         timestamptz       NOT NULL,      -- hora del celular
     sincronizado_en       timestamptz       NOT NULL DEFAULT now(),
     motivo_anulacion      varchar(300),
+    hash_contenido        char(64),                        -- SHA-256 del contenido recibido (8.3.3)
+    catalogo_celular      timestamptz,                     -- catálogo usado para el preliminar (8.3.4)
+    motivo_cambio_resultado varchar(500),                  -- por qué el definitivo difiere del preliminar
     CONSTRAINT pk_desembarque PRIMARY KEY (id_desembarque),
     CONSTRAINT uq_desembarque_aviso UNIQUE (id_aviso),
     CONSTRAINT ck_desembarque_fechas CHECK (fecha_hora_arribo >= fecha_zarpe),
     CONSTRAINT ck_desembarque_tripulantes CHECK (tripulantes BETWEEN 1 AND 30),
     CONSTRAINT ck_desembarque_anulacion CHECK (estado_registro = 'VIGENTE' OR motivo_anulacion IS NOT NULL),
+    CONSTRAINT ck_desembarque_hash CHECK (hash_contenido IS NULL OR hash_contenido ~ '^[0-9a-f]{64}$'),
     CONSTRAINT fk_desembarque_embarcacion FOREIGN KEY (id_embarcacion) REFERENCES embarcacion (id_embarcacion),
     CONSTRAINT fk_desembarque_lugar FOREIGN KEY (id_lugar) REFERENCES lugar_desembarque (id_lugar),
     CONSTRAINT fk_desembarque_registrador FOREIGN KEY (id_registrador) REFERENCES usuario (id_usuario),
@@ -329,6 +333,7 @@ CREATE TABLE resultado_validacion (
     CONSTRAINT pk_resultado PRIMARY KEY (id_resultado),
     CONSTRAINT ck_resultado_regla CHECK (regla IN ('PERMISO_VIGENTE', 'ESPECIE_ARTE',
                                          'VEDA', 'TALLA_MINIMA', 'ZONA_ARTE')),
+    CONSTRAINT uq_resultado_regla UNIQUE (id_desembarque, regla),   -- una fila por regla (1:5)
     CONSTRAINT fk_resultado_desembarque FOREIGN KEY (id_desembarque)
         REFERENCES desembarque (id_desembarque) ON DELETE CASCADE
 );
@@ -455,7 +460,7 @@ CREATE TABLE auditoria (
     datos_antes_despues   jsonb        NOT NULL,
     fecha                 timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT pk_auditoria PRIMARY KEY (id_auditoria),
-    CONSTRAINT ck_auditoria_operacion CHECK (operacion IN ('I', 'U', 'D')),
+    CONSTRAINT ck_auditoria_operacion CHECK (operacion IN ('I', 'U', 'D', 'C')),  -- C: conflicto de sincronización
     CONSTRAINT fk_auditoria_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
 );
 
@@ -500,19 +505,27 @@ SET search_path = sirdepa, public;
 
 -- ---------------------------------------------------------------------
 -- 1. Registro idempotente del desembarque (RF06, RF07, RF12, RNF07)
---    La API envía el JSON recibido del celular. Si el UUID ya existe
---    (reintento tras un corte de red), no duplica: devuelve creado=false.
+--    La API envía el JSON recibido del celular con su UUID. Se guarda el
+--    hash SHA-256 del contenido para distinguir dos casos (sección 8.3.3):
+--    · el mismo UUID con el mismo contenido es un reintento: no duplica
+--      y devuelve creado = false (la API responde 200);
+--    · el mismo UUID con otro contenido es un conflicto: no sobrescribe,
+--      registra lo recibido en la auditoría (operación C) y devuelve
+--      conflicto = true (la API responde 409).
 -- ---------------------------------------------------------------------
+DROP FUNCTION IF EXISTS fn_registrar_desembarque(jsonb, uuid);
 CREATE OR REPLACE FUNCTION fn_registrar_desembarque(p_payload jsonb, p_id_registrador uuid)
-RETURNS TABLE (id_desembarque uuid, creado boolean)
+RETURNS TABLE (id_desembarque uuid, creado boolean, conflicto boolean)
 LANGUAGE plpgsql AS $$
 DECLARE
-    v_id uuid := (p_payload->>'id')::uuid;
+    v_id    uuid := (p_payload->>'id')::uuid;
+    v_hash  char(64) := encode(digest((p_payload - 'enviadoEn')::text, 'sha256'), 'hex');
+    v_prev  char(64);
     v_filas integer;
 BEGIN
     INSERT INTO desembarque AS d (id_desembarque, id_embarcacion, id_lugar, id_registrador,
            id_aviso, id_zona, id_arte, fecha_zarpe, fecha_hora_arribo, tripulantes,
-           validacion_preliminar, registrado_en)
+           validacion_preliminar, catalogo_celular, registrado_en, hash_contenido)
     VALUES (v_id,
             (p_payload->>'idEmbarcacion')::int,
             (p_payload->>'idLugar')::int,
@@ -524,7 +537,9 @@ BEGIN
             (p_payload->>'fechaHoraArribo')::timestamptz,
             (p_payload->>'tripulantes')::smallint,
             NULLIF(p_payload->>'validacionPreliminar', '')::estado_validacion,
-            (p_payload->>'registradoEn')::timestamptz)
+            NULLIF(p_payload->>'catalogoAl', '')::timestamptz,
+            (p_payload->>'registradoEn')::timestamptz,
+            v_hash)
     ON CONFLICT ON CONSTRAINT pk_desembarque DO NOTHING;
 
     GET DIAGNOSTICS v_filas = ROW_COUNT;
@@ -539,22 +554,40 @@ BEGIN
             UPDATE aviso_arribo SET estado = 'VINCULADO'
             WHERE id_aviso = (p_payload->>'idAviso')::int;
         END IF;
+        RETURN QUERY SELECT v_id, true, false;
+        RETURN;
     END IF;
 
-    RETURN QUERY SELECT v_id, (v_filas = 1);
+    -- El UUID ya existía: reintento idéntico o UUID reutilizado con otros datos
+    SELECT d.hash_contenido INTO v_prev FROM desembarque d WHERE d.id_desembarque = v_id;
+    IF v_prev IS NOT NULL AND v_prev <> v_hash THEN
+        INSERT INTO auditoria (id_usuario, tabla, operacion, id_registro, datos_antes_despues)
+        VALUES (p_id_registrador, 'desembarque', 'C', v_id::text,
+                jsonb_build_object('hash_guardado', v_prev, 'hash_recibido', v_hash, 'recibido', p_payload));
+        RETURN QUERY SELECT v_id, false, true;
+    ELSE
+        RETURN QUERY SELECT v_id, false, false;
+    END IF;
 END;
 $$;
 
 -- ---------------------------------------------------------------------
 -- 2. Persistir el resultado del motor de reglas y clasificar (RF10, Tabla 9)
---    El motor (patrón Strategy, capa de dominio) evalúa las 5 reglas; este
---    procedimiento guarda cada resultado y deriva el estado final en una
---    sola transacción: el peor nivel gana.
+--    El motor (patrón Strategy, capa de dominio) evalúa las 5 reglas con el
+--    catálogo vigente a la fecha del arribo; este procedimiento guarda cada
+--    resultado y deriva el estado final en una sola transacción: el peor
+--    nivel gana. Si el definitivo difiere del preliminar calculado en el
+--    celular, deja el motivo (sección 8.3.4); trg_aud_desembarque conserva
+--    el estado anterior y el nuevo en la bitácora.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE sp_guardar_validacion(p_id_desembarque uuid, p_resultados jsonb)
 LANGUAGE plpgsql AS $$
 DECLARE
-    v_estado estado_validacion;
+    v_estado   estado_validacion;
+    v_prelim   estado_validacion;
+    v_catalogo timestamptz;
+    v_detalle  text;
+    v_motivo   varchar(500);
 BEGIN
     DELETE FROM resultado_validacion WHERE id_desembarque = p_id_desembarque;  -- revalidación
 
@@ -565,13 +598,24 @@ BEGIN
     SELECT CASE
              WHEN bool_or(nivel = 'NO_CONFORME') THEN 'NO_CONFORME'
              WHEN bool_or(nivel = 'OBSERVADO')   THEN 'OBSERVADO'
-             ELSE 'CONFORME' END::estado_validacion
-      INTO v_estado
+             ELSE 'CONFORME' END::estado_validacion,
+           string_agg(regla || ': ' || mensaje || COALESCE(' (' || norma || ')', ''), '; ')
+             FILTER (WHERE nivel <> 'CONFORME')
+      INTO v_estado, v_detalle
       FROM resultado_validacion
      WHERE id_desembarque = p_id_desembarque;
 
-    UPDATE desembarque SET estado_validacion = v_estado
-     WHERE id_desembarque = p_id_desembarque;            -- dispara trg_alerta_validacion
+    SELECT validacion_preliminar, catalogo_celular INTO v_prelim, v_catalogo
+      FROM desembarque WHERE id_desembarque = p_id_desembarque;
+
+    IF v_prelim IS NOT NULL AND v_prelim <> v_estado THEN
+        v_motivo := left(format('Preliminar %s con el catálogo del celular al %s; definitivo %s con el catálogo vigente al arribo. %s',
+                                v_prelim, COALESCE(to_char(v_catalogo, 'DD/MM/YYYY HH24:MI'), 's/f'), v_estado,
+                                COALESCE(v_detalle, 'El catálogo vigente ya no registra incumplimientos.')), 500);
+    END IF;
+
+    UPDATE desembarque SET estado_validacion = v_estado, motivo_cambio_resultado = v_motivo
+     WHERE id_desembarque = p_id_desembarque;            -- dispara trg_alerta_validacion y la auditoría
 END;
 $$;
 
@@ -915,6 +959,110 @@ CREATE TRIGGER trg_upd_veda     BEFORE UPDATE ON veda           FOR EACH ROW EXE
 CREATE TRIGGER trg_upd_limite   BEFORE UPDATE ON limite_captura FOR EACH ROW EXECUTE FUNCTION fn_marcar_actualizado();
 CREATE TRIGGER trg_upd_permiso  BEFORE UPDATE ON permiso_pesca  FOR EACH ROW EXECUTE FUNCTION fn_marcar_actualizado();
 CREATE TRIGGER trg_upd_emb      BEFORE UPDATE ON embarcacion    FOR EACH ROW EXECUTE FUNCTION fn_marcar_actualizado();
+
+-- ---------------------------------------------------------------------
+-- 8. Cardinalidades mínimas y reglas que una clave foránea no garantiza
+--    (sección 7.1.1). Una FK impide referencias inválidas, pero no obliga
+--    a que existan filas hijas. Los triggers de restricción se verifican al
+--    confirmar la transacción (DEFERRABLE INITIALLY DEFERRED), cuando la
+--    cabecera y su detalle ya se insertaron juntos.
+-- ---------------------------------------------------------------------
+-- 8.1 Todo desembarque tiene al menos un detalle por especie (1 : 1..N)
+CREATE OR REPLACE FUNCTION fn_exigir_detalle() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE v_id uuid;
+BEGIN
+    IF TG_TABLE_NAME = 'desembarque' THEN v_id := NEW.id_desembarque; ELSE v_id := OLD.id_desembarque; END IF;
+    IF EXISTS (SELECT 1 FROM desembarque WHERE id_desembarque = v_id)
+       AND NOT EXISTS (SELECT 1 FROM detalle_desembarque WHERE id_desembarque = v_id) THEN
+        RAISE EXCEPTION 'El desembarque % debe tener al menos un detalle por especie (1..N)', v_id
+              USING ERRCODE = '23514';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE CONSTRAINT TRIGGER trg_desembarque_con_detalle
+    AFTER INSERT ON desembarque DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_detalle();
+CREATE CONSTRAINT TRIGGER trg_detalle_minimo
+    AFTER DELETE OR UPDATE OF id_desembarque ON detalle_desembarque DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_detalle();
+
+-- 8.2 Todo permiso autoriza al menos una especie y un arte (N:M con mínimo 1)
+CREATE OR REPLACE FUNCTION fn_exigir_especie_arte() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE v_id integer;
+BEGIN
+    IF TG_TABLE_NAME = 'permiso_pesca' THEN v_id := NEW.id_permiso; ELSE v_id := OLD.id_permiso; END IF;
+    IF EXISTS (SELECT 1 FROM permiso_pesca WHERE id_permiso = v_id)
+       AND (NOT EXISTS (SELECT 1 FROM permiso_especie WHERE id_permiso = v_id)
+            OR NOT EXISTS (SELECT 1 FROM permiso_arte WHERE id_permiso = v_id)) THEN
+        RAISE EXCEPTION 'El permiso % debe autorizar al menos una especie y un arte', v_id
+              USING ERRCODE = '23514';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE CONSTRAINT TRIGGER trg_permiso_con_especie_arte
+    AFTER INSERT ON permiso_pesca DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_especie_arte();
+CREATE CONSTRAINT TRIGGER trg_permiso_especie_minimo
+    AFTER DELETE ON permiso_especie DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_especie_arte();
+CREATE CONSTRAINT TRIGGER trg_permiso_arte_minimo
+    AFTER DELETE ON permiso_arte DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_especie_arte();
+
+-- 8.3 Un desembarque validado tiene exactamente cinco resultados (1 : 5)
+CREATE OR REPLACE FUNCTION fn_exigir_cinco_resultados() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE v_n integer;
+BEGIN
+    IF NEW.estado_validacion IS NOT NULL THEN
+        SELECT count(*) INTO v_n FROM resultado_validacion WHERE id_desembarque = NEW.id_desembarque;
+        IF v_n <> 5 THEN
+            RAISE EXCEPTION 'El desembarque % tiene % resultados; deben ser 5, uno por regla', NEW.id_desembarque, v_n
+                  USING ERRCODE = '23514';
+        END IF;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE CONSTRAINT TRIGGER trg_cinco_resultados
+    AFTER INSERT OR UPDATE OF estado_validacion ON desembarque DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION fn_exigir_cinco_resultados();
+
+-- 8.4 Solo un desembarque vigente, Conforme u Observado, recibe constancia (RF13, Tabla 9)
+CREATE OR REPLACE FUNCTION fn_constancia_requiere_resultado() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM desembarque
+                    WHERE id_desembarque = NEW.id_desembarque AND estado_registro = 'VIGENTE'
+                      AND estado_validacion IN ('CONFORME', 'OBSERVADO')) THEN
+        RAISE EXCEPTION 'No se emite constancia: el desembarque % no es Conforme ni Observado', NEW.id_desembarque
+              USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER trg_constancia_requiere_resultado BEFORE INSERT ON constancia
+    FOR EACH ROW EXECUTE FUNCTION fn_constancia_requiere_resultado();
+
+-- 8.5 Solo se crea un lote si su desembarque tiene constancia vigente (RF14, Tabla 9)
+CREATE OR REPLACE FUNCTION fn_lote_requiere_constancia() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM detalle_desembarque dd
+                     JOIN constancia c ON c.id_desembarque = dd.id_desembarque AND c.estado = 'VIGENTE'
+                    WHERE dd.id_detalle = NEW.id_detalle) THEN
+        RAISE EXCEPTION 'No se asignan lotes: el desembarque del detalle % no tiene constancia vigente', NEW.id_detalle
+              USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER trg_lote_requiere_constancia BEFORE INSERT ON lote_destino
+    FOR EACH ROW EXECUTE FUNCTION fn_lote_requiere_constancia();
 
 -- =====================================================================
 -- SIRDEPA · 03_indices.sql

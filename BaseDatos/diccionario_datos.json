@@ -8,14 +8,14 @@
   "nota": "Generado automáticamente desde la base de datos cargada con sirdepa_schema.sql (capítulo 7 del informe); las descripciones de columna provienen de los comentarios del script.",
   "resumen": {
     "tablas": 30,
-    "columnas": 203,
+    "columnas": 206,
     "vistas": 3,
     "vistas_materializadas": 1,
-    "funciones_y_procedimientos": 13,
-    "triggers": 16,
+    "funciones_y_procedimientos": 18,
+    "triggers": 24,
     "enumeraciones": 15,
-    "indices": 72,
-    "restricciones_con_nombre": 130
+    "indices": 73,
+    "restricciones_con_nombre": 132
   },
   "enumeraciones": {
     "categoria_embarcacion": [
@@ -1290,6 +1290,36 @@
           "fk": null,
           "por_defecto": null,
           "descripcion": "Motivo obligatorio cuando se anula."
+        },
+        {
+          "columna": "hash_contenido",
+          "tipo": "character(64)",
+          "nulo": true,
+          "pk": false,
+          "unico": false,
+          "fk": null,
+          "por_defecto": null,
+          "descripcion": "SHA-256 del contenido recibido (8.3.3)"
+        },
+        {
+          "columna": "catalogo_celular",
+          "tipo": "timestamp with time zone",
+          "nulo": true,
+          "pk": false,
+          "unico": false,
+          "fk": null,
+          "por_defecto": null,
+          "descripcion": "catálogo usado para el preliminar (8.3.4)"
+        },
+        {
+          "columna": "motivo_cambio_resultado",
+          "tipo": "character varying(500)",
+          "nulo": true,
+          "pk": false,
+          "unico": false,
+          "fk": null,
+          "por_defecto": null,
+          "descripcion": "por qué el definitivo difiere del preliminar"
         }
       ]
     },

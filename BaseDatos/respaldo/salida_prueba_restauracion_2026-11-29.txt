@@ -1,0 +1,55 @@
+== 18:39:08 1. Crear el repositorio (stanza) y comprobar el archivado del WAL
+2026-11-29 18:39:08.765 P00   INFO: stanza-create command begin 2.50: --exec-id=702-81de6827 --log-level-console=info --log-path=$LAB/bk/log --pg1-path=$LAB/db/pgdata --pg1-port=5433 --pg1-socket-path=/var/run/postgresql --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cbc --repo1-path=$LAB/bk/repo --stanza=sirdepa
+2026-11-29 18:39:09.374 P00   INFO: stanza-create for stanza 'sirdepa' on repo1
+2026-11-29 18:39:09.382 P00   INFO: stanza-create command end: completed successfully (620ms)
+2026-11-29 18:39:09.392 P00   INFO: check command begin 2.50: --exec-id=704-40de9d6c --log-level-console=info --log-path=$LAB/bk/log --pg1-path=$LAB/db/pgdata --pg1-port=5433 --pg1-socket-path=/var/run/postgresql --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cbc --repo1-path=$LAB/bk/repo --stanza=sirdepa
+2026-11-29 18:39:09.997 P00   INFO: check repo1 configuration (primary)
+2026-11-29 18:39:10.198 P00   INFO: check repo1 archive for WAL (primary)
+2026-11-29 18:39:10.198 P00   INFO: WAL segment 0000000100000002000000AE successfully archived to '$LAB/bk/repo/archive/sirdepa/16-1/0000000100000002/0000000100000002000000AE-a616b53be2d8f53eab59146baceabf26b66a8891.lz4' on repo1
+2026-11-29 18:39:10.199 P00   INFO: check command end: completed successfully (809ms)
+== 18:39:10 2. Copia completa (full) cifrada con AES-256
+2026-11-29 18:39:10.214 P00   INFO: backup command begin 2.50: --compress-type=lz4 --exec-id=710-7d28f28f --log-level-console=info --log-path=$LAB/bk/log --pg1-path=$LAB/db/pgdata --pg1-port=5433 --pg1-socket-path=/var/run/postgresql --process-max=4 --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cbc --repo1-path=$LAB/bk/repo --repo1-retention-full=4 --stanza=sirdepa --start-fast --type=full
+2026-11-29 18:39:10.919 P00   INFO: execute non-exclusive backup start: backup begins after the requested immediate checkpoint completes
+2026-11-29 18:39:11.621 P00   INFO: backup start archive = 0000000100000002000000AF, lsn = 2/AF000028
+2026-11-29 18:39:11.621 P00   INFO: check archive for segment 0000000100000002000000AF
+2026-11-29 18:39:24.448 P00   INFO: execute non-exclusive backup stop and wait for all WAL segments to archive
+2026-11-29 18:39:24.648 P00   INFO: backup stop archive = 0000000100000002000000B0, lsn = 2/B0000088
+2026-11-29 18:39:24.651 P00   INFO: check archive for segment(s) 0000000100000002000000AF:0000000100000002000000B0
+2026-11-29 18:39:24.666 P00   INFO: new backup label = 20261129-183910F
+2026-11-29 18:39:24.713 P00   INFO: full backup size = 2.3GB, file total = 2362
+2026-11-29 18:39:24.713 P00   INFO: backup command end: completed successfully (14501ms)
+2026-11-29 18:39:24.713 P00   INFO: expire command begin 2.50: --exec-id=710-7d28f28f --log-level-console=info --log-path=$LAB/bk/log --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cbc --repo1-path=$LAB/bk/repo --repo1-retention-full=4 --stanza=sirdepa
+2026-11-29 18:39:24.718 P00   INFO: expire command end: completed successfully (5ms)
+   duración: 14 s
+== 18:39:24 3. Actividad posterior a la copia: un desembarque nuevo
+SET
+creado=true
+   estado antes de la falla: desembarque=600002 detalle=1500003 lote=1439803 constancia=575936 auditoria=3000006 kg_total=389708772.47 md5_lotes=7f38196e5a4c3b791be17dc51902309f
+== 18:39:32 4. Falla simulada: se detiene el servidor de golpe y se pierde el directorio de datos
+waiting for server to shut down.... done
+server stopped
+   directorio de datos: no existe
+== 18:39:32 5. Restauración: copia completa + WAL archivado hasta el último registro
+2026-11-29 18:39:32.614 P00   INFO: restore command begin 2.50: --exec-id=769-88e5ee54 --log-level-console=info --log-path=$LAB/bk/log --pg1-path=$LAB/db/pgdata --process-max=4 --repo1-cipher-pass=<redacted> --repo1-cipher-type=aes-256-cbc --repo1-path=$LAB/bk/repo --stanza=sirdepa --type=default
+2026-11-29 18:39:32.622 P00   INFO: repo1: restore backup set 20261129-183910F, recovery will start at 2026-11-29 18:39:10
+2026-11-29 18:39:36.757 P00   INFO: write updated $LAB/db/pgdata/postgresql.auto.conf
+2026-11-29 18:39:36.765 P00   INFO: restore global/pg_control (performed last to ensure aborted restores cannot be started)
+2026-11-29 18:39:36.766 P00   INFO: restore size = 2.3GB, file total = 2362
+2026-11-29 18:39:36.766 P00   INFO: restore command end: completed successfully (4154ms)
+   tiempo de restauración hasta aceptar conexiones: 6 s (RTO objetivo: 7200 s)
+== 18:39:38 6. Verificación
+   estado después:            desembarque=600002 detalle=1500003 lote=1439803 constancia=575936 auditoria=3000006 kg_total=389708772.47 md5_lotes=7f38196e5a4c3b791be17dc51902309f
+   RESULTADO: conteos, kilos y huella MD5 idénticos
+   desembarque posterior a la copia completa: 1 fila(s)
+stanza: sirdepa
+    status: ok
+    cipher: aes-256-cbc
+
+    db (current)
+        wal archive min/max (16): 0000000100000002000000AE/0000000100000002000000B1
+
+        full backup: 20261129-183910F
+            timestamp start/stop: 2026-11-29 18:39:10-05 / 2026-11-29 18:39:24-05
+            wal start/stop: 0000000100000002000000AF / 0000000100000002000000B0
+            database size: 2.3GB, database backup size: 2.3GB
+            repo1: backup set size: 832.4MB, backup size: 832.4MB

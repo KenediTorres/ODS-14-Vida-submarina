@@ -269,11 +269,15 @@ CREATE TABLE desembarque (
     registrado_en         timestamptz       NOT NULL,      -- hora del celular
     sincronizado_en       timestamptz       NOT NULL DEFAULT now(),
     motivo_anulacion      varchar(300),
+    hash_contenido        char(64),                        -- SHA-256 del contenido recibido (8.3.3)
+    catalogo_celular      timestamptz,                     -- catálogo usado para el preliminar (8.3.4)
+    motivo_cambio_resultado varchar(500),                  -- por qué el definitivo difiere del preliminar
     CONSTRAINT pk_desembarque PRIMARY KEY (id_desembarque),
     CONSTRAINT uq_desembarque_aviso UNIQUE (id_aviso),
     CONSTRAINT ck_desembarque_fechas CHECK (fecha_hora_arribo >= fecha_zarpe),
     CONSTRAINT ck_desembarque_tripulantes CHECK (tripulantes BETWEEN 1 AND 30),
     CONSTRAINT ck_desembarque_anulacion CHECK (estado_registro = 'VIGENTE' OR motivo_anulacion IS NOT NULL),
+    CONSTRAINT ck_desembarque_hash CHECK (hash_contenido IS NULL OR hash_contenido ~ '^[0-9a-f]{64}$'),
     CONSTRAINT fk_desembarque_embarcacion FOREIGN KEY (id_embarcacion) REFERENCES embarcacion (id_embarcacion),
     CONSTRAINT fk_desembarque_lugar FOREIGN KEY (id_lugar) REFERENCES lugar_desembarque (id_lugar),
     CONSTRAINT fk_desembarque_registrador FOREIGN KEY (id_registrador) REFERENCES usuario (id_usuario),
@@ -323,6 +327,7 @@ CREATE TABLE resultado_validacion (
     CONSTRAINT pk_resultado PRIMARY KEY (id_resultado),
     CONSTRAINT ck_resultado_regla CHECK (regla IN ('PERMISO_VIGENTE', 'ESPECIE_ARTE',
                                          'VEDA', 'TALLA_MINIMA', 'ZONA_ARTE')),
+    CONSTRAINT uq_resultado_regla UNIQUE (id_desembarque, regla),   -- una fila por regla (1:5)
     CONSTRAINT fk_resultado_desembarque FOREIGN KEY (id_desembarque)
         REFERENCES desembarque (id_desembarque) ON DELETE CASCADE
 );
@@ -449,7 +454,7 @@ CREATE TABLE auditoria (
     datos_antes_despues   jsonb        NOT NULL,
     fecha                 timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT pk_auditoria PRIMARY KEY (id_auditoria),
-    CONSTRAINT ck_auditoria_operacion CHECK (operacion IN ('I', 'U', 'D')),
+    CONSTRAINT ck_auditoria_operacion CHECK (operacion IN ('I', 'U', 'D', 'C')),  -- C: conflicto de sincronización
     CONSTRAINT fk_auditoria_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
 );
 

@@ -1,0 +1,8 @@
+consulta_informe,clave_interna,descripcion,S0_ms,S1_ms,S2_ms,S0_paginas,S1_paginas,S2_paginas,plan_S2
+Q1,Q1,Verificación pública de un lote por su código (RF16),161.537,0.092,0.076,41651,22,22,Append > Nested Loop > Nested Loop > Nested Loop
+Q2,Q2,Tablero del DPA: kilos por especie de un mes (RF18),49.757,2.739,1.737,11651,2088,1824,Aggregate > Sort > Nested Loop > Index Scan (ix_desembarque_lugar_arribo)
+Q3,Q7,"Registros de un DPA en un mes, sin detalle (cierre y listado, RF24)",45.83,0.406,0.068,9837,279,14,Index Scan (ix_desembarque_lugar_arribo)
+Q4,Q3,Historial de una embarcación: últimas 20 faenas (RF21),45.581,0.034,0.011,9837,23,23,Limit > Index Scan (ix_desembarque_embarcacion_arribo)
+Q5,Q4,Bandeja del fiscalizador: 50 alertas abiertas (RF22),3.04,0.033,0.014,671,4,4,Limit > Index Scan (ix_alerta_pendiente)
+Q6,Q5,Avance de capturas de una especie en 2026 (RF25),76.856,10.551,6.191,10562,4801,4801,Nested Loop > Hash Join > Seq Scan > Hash
+Q7,Q6,Auditoría: eventos de un día (RF23),198.891,1.129,0.84,48104,138,138,Aggregate > Bitmap Heap Scan > Bitmap Index Scan (brin_auditoria_fecha)
